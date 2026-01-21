@@ -1,0 +1,130 @@
+{% extends 'budget/base.html' %}
+
+{% block title %}Employees - Budget Tool{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">Employee Directory</h1>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">Filters</div>
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="department" class="form-label">Department</label>
+                        <select name="department" id="department" class="form-select">
+                            <option value="">All Departments</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if dept.id == selected_department %}selected{% endif %}>
+                                {{ dept.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="grade" class="form-label">Grade</label>
+                        <select name="grade" id="grade" class="form-select">
+                            <option value="">All Grades</option>
+                            {% for value, label in grades %}
+                            <option value="{{ value }}" {% if selected_grade == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="type" class="form-label">Employee Type</label>
+                        <select name="type" id="type" class="form-select">
+                            <option value="">All Types</option>
+                            {% for value, label in types %}
+                            <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="search" class="form-label">Search</label>
+                        <input type="text" name="search" id="search" class="form-control"
+                            placeholder="Personnel # or Band" value="{{ search }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary w-100">Search</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employees Table -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                Employees ({{ employees.count }})
+            </div>
+            <div class="card-body">
+                {% if employees %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Personnel #</th>
+                                <th>Band</th>
+                                <th>Grade</th>
+                                <th>Department</th>
+                                <th>Type</th>
+                                <th>Basic Pay</th>
+                                <th>Months Present</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for employee in employees %}
+                            <tr>
+                                <td><strong>{{ employee.personnel_number }}</strong></td>
+                                <td>{{ employee.band }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ employee.grade }}</span>
+                                </td>
+                                <td>{{ employee.department.name }}</td>
+                                <td>
+                                    {% if employee.employee_type == 'SALARIED' %}
+                                    <span class="badge bg-success">Salaried</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Wages</span>
+                                    {% endif %}
+                                </td>
+                                <td>ZWL {{ employee.basic|floatformat:2 }}</td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        {{ employee.availability.get_total_months_present }}/12
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'budget:employee_detail' employee.personnel_number %}"
+                                        class="btn btn-sm btn-outline-primary">View</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    No employees found. <a href="{% url 'budget:upload' %}">Upload data now</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

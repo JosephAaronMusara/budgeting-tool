@@ -1,0 +1,140 @@
+{% extends 'budget/base.html' %}
+
+{% block title %}Dashboard - Budget Tool{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">Dashboard</h1>
+    </div>
+</div>
+
+<!-- Statistics Row -->
+<div class="row">
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ summary.total_employees }}</div>
+            <div class="stat-label">Total Employees</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ summary.salaried_count }}</div>
+            <div class="stat-label">Salaried Employees</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ summary.wages_count }}</div>
+            <div class="stat-label">Wages Employees</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ summary.departments }}</div>
+            <div class="stat-label">Departments</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">ZWL {{ summary.total_basic_salaried|floatformat:2 }}</div>
+            <div class="stat-label">Salaried Basic Total</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">ZWL {{ summary.total_basic_wages|floatformat:2 }}</div>
+            <div class="stat-label">Wages Basic Total</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <a href="{% url 'budget:upload' %}" class="btn btn-primary btn-lg w-100">
+                            Upload Excel File
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'budget:employee_list' %}" class="btn btn-info btn-lg w-100">
+                            View Employees
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'budget:reports_overview' %}" class="btn btn-success btn-lg w-100">
+                            Generate Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Departments Overview -->
+{% if departments %}
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                Departments Overview
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Salaried</th>
+                                <th>Wages</th>
+                                <th>Total</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dept in departments %}
+                            {% with salaried=dept.employees.all|dictsort:"employee_type"|length %}
+                            <tr>
+                                <td>{{ dept.name }}</td>
+                                <td>{{ dept.employees.SALARIED|length|default:"0" }}</td>
+                                <td>{{ dept.employees.WAGES|length|default:"0" }}</td>
+                                <td><strong>{{ dept.employees.count }}</strong></td>
+                                <td>
+                                    <a href="{% url 'budget:department_detail' dept.id %}"
+                                        class="btn btn-sm btn-outline-primary">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="alert alert-info" role="alert">
+            <h4 class="alert-heading">No Data Yet</h4>
+            <p>Start by uploading an Excel file with employee data to populate the system.</p>
+            <a href="{% url 'budget:upload' %}" class="btn btn-primary">Upload Now</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends 'budget/base.html' %}
+
+{% block title %}{{ employee.personnel_number }} - Budget Tool{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'budget:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'budget:employee_list' %}">Employees</a></li>
+        <li class="breadcrumb-item active">{{ employee.personnel_number }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                Employee Information - {{ employee.personnel_number }}
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Personnel Number</h6>
+                        <p><strong>{{ employee.personnel_number }}</strong></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Band</h6>
+                        <p><strong>{{ employee.band }}</strong></p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Grade</h6>
+                        <p><span class="badge bg-primary">{{ employee.grade }}</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Department</h6>
+                        <p>
+                            <a href="{% url 'budget:department_detail' employee.department.id %}">
+                                {{ employee.department.name }}
+                            </a>
+                        </p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Employee Type</h6>
+                        <p>
+                            {% if employee.employee_type == 'SALARIED' %}
+                            <span class="badge bg-success">Salaried ({{ employee.grade }})</span>
+                            {% else %}
+                            <span class="badge bg-warning">Wages ({{ employee.grade }})</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Months Present</h6>
+                        <p><strong>{{ months_present }}/12</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Summary</div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">Total Compensation</small>
+                    <h5>ZWL {{ total_compensation|floatformat:2 }}</h5>
+                </div>
+                <hr>
+                <div class="mb-2">
+                    <small class="text-muted">Basic Pay</small>
+                    <p class="mb-1">ZWL {{ employee.basic|floatformat:2 }}</p>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted">Overtime</small>
+                    <p class="mb-1">ZWL {{ employee.overtime|floatformat:2 }}</p>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted">Bonus</small>
+                    <p class="mb-1">ZWL {{ employee.bonus|floatformat:2 }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Compensation Details -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">Compensation Components</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h6>Basic</h6>
+                        <p class="h5">ZWL {{ employee.basic|floatformat:2 }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>Overtime</h6>
+                        <p class="h5">ZWL {{ employee.overtime|floatformat:2 }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>Shift Allow</h6>
+                        <p class="h5">ZWL {{ employee.shift_allow|floatformat:2 }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>Bonus</h6>
+                        <p class="h5">ZWL {{ employee.bonus|floatformat:2 }}</p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-3">
+                        <h6>Pension</h6>
+                        <p class="h5">ZWL {{ employee.pension|floatformat:2 }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>NSSA</h6>
+                        <p class="h5">ZWL {{ employee.nssa|floatformat:2 }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>NEC</h6>
+                        <p class="h5">ZWL {{ employee.nec|floatformat:2 }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Availability -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">Monthly Availability</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                {% for month, present in availability_dict.items %}
+                                <th class="text-center">{{ month }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                {% for month, present in availability_dict.items %}
+                                <td class="text-center">
+                                    {% if present == 1 %}
+                                    <span class="badge bg-success">Present</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Absent</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

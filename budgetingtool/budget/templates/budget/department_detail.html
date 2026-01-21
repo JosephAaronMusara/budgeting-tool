@@ -1,0 +1,184 @@
+{% extends 'budget/base.html' %}
+
+{% block title %}{{ department.name }} - Budget Tool{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'budget:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">{{ department.name }}</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">{{ department.name }}</h1>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ salaried.count }}</div>
+            <div class="stat-label">Salaried Employees</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ wages.count }}</div>
+            <div class="stat-label">Wages Employees</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">{{ salaried.count|add:wages.count }}</div>
+            <div class="stat-label">Total Employees</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">ZWL {{ salaried_total|floatformat:2 }}</div>
+            <div class="stat-label">Salaried Basic Total</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">ZWL {{ wages_total|floatformat:2 }}</div>
+            <div class="stat-label">Wages Basic Total</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-box">
+            <div class="stat-number">ZWL {{ total|floatformat:2 }}</div>
+            <div class="stat-label">Total Basic Pay</div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Generation -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">Generate Budget Report</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <h5>Complete Department Budget Report</h5>
+                        <p class="text-muted">Download complete budget report with all salary components and employee
+                            types organized in separate sheets</p>
+                        <a href="{% url 'budget:generate_report' department.id %}" class="btn btn-success btn-lg">
+                            Download Budget Report
+                        </a>
+                        <p class="text-muted mt-3">
+                            <small>
+                                Report includes:<br />
+                                • Summary sheet with overall budgets<br />
+                                • Salaried employees budget (if applicable)<br />
+                                • Wages employees budget (if applicable)<br />
+                                • Monthly breakdown for all compensation components<br />
+                                • Grand totals and comparisons
+                            </small>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Salaried Employees -->
+{% if salaried %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">Salaried Employees</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Personnel #</th>
+                                <th>Band</th>
+                                <th>Grade</th>
+                                <th>Basic Pay</th>
+                                <th>Months Present</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in salaried %}
+                            <tr>
+                                <td><strong>{{ emp.personnel_number }}</strong></td>
+                                <td>{{ emp.band }}</td>
+                                <td><span class="badge bg-primary">{{ emp.grade }}</span></td>
+                                <td>ZWL {{ emp.basic|floatformat:2 }}</td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        {{ emp.availability.get_total_months_present }}/12
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'budget:employee_detail' emp.personnel_number %}"
+                                        class="btn btn-sm btn-outline-primary">View</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Wages Employees -->
+{% if wages %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">Wages Employees</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Personnel #</th>
+                                <th>Band</th>
+                                <th>Grade</th>
+                                <th>Basic Pay</th>
+                                <th>Months Present</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in wages %}
+                            <tr>
+                                <td><strong>{{ emp.personnel_number }}</strong></td>
+                                <td>{{ emp.band }}</td>
+                                <td><span class="badge bg-warning">{{ emp.grade }}</span></td>
+                                <td>ZWL {{ emp.basic|floatformat:2 }}</td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        {{ emp.availability.get_total_months_present }}/12
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'budget:employee_detail' emp.personnel_number %}"
+                                        class="btn btn-sm btn-outline-primary">View</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'budget/base.html' %}
+
+{% block title %}Upload Excel - Budget Tool{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <h1 class="mb-4">Upload Employee Data</h1>
+
+        <div class="card">
+            <div class="card-header">
+                Excel File Upload
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <h5>Required Columns in Excel:</h5>
+                        <ul class="list-group">
+                            <li class="list-group-item"><strong>Personnel Number</strong> - Unique employee ID</li>
+                            <li class="list-group-item"><strong>Department</strong> - Department name</li>
+                            <li class="list-group-item"><strong>Grade</strong> - A, B, C, D, E, or F</li>
+                            <li class="list-group-item"><strong>Band</strong> - Employee band/level</li>
+                            <li class="list-group-item"><strong>Months</strong> - April through March (1 = present, 0 =
+                                absent)</li>
+                            <li class="list-group-item"><strong>Basic, Overtime, Shift Allow, Bonus, Pension, NSSA,
+                                    NEC</strong> - Monetary values</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_excel_file" class="form-label">Select Excel File</label>
+                        {{ form.excel_file }}
+                        {% if form.excel_file.errors %}
+                        <div class="alert alert-danger mt-2">
+                            {{ form.excel_file.errors }}
+                        </div>
+                        {% endif %}
+                        <small class="form-text text-muted">Supported formats: .xlsx, .xls</small>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            Upload and Process
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="alert alert-info mt-4">
+            <h5>Important Information</h5>
+            <ul>
+                <li>Uploading a new file will replace all existing employee data</li>
+                <li>Make sure your Excel file has all required columns</li>
+                <li>Grade should be A, B, C, D, E, or F</li>
+                <li>Months should contain 1 (present) or 0 (absent)</li>
+                <li>All monetary values should be numbers</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

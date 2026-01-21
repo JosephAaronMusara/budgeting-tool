@@ -1,0 +1,89 @@
+{% extends 'budget/base.html' %}
+
+{% block title %}Reports - Budget Tool{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="mb-4">Reports</h1>
+    </div>
+</div>
+
+<!-- Bulk Download -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                Bulk Actions
+            </div>
+            <div class="card-body">
+                <a href="{% url 'budget:bulk_download' %}" class="btn btn-lg btn-info">
+                    Download All Reports Summary
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reports Table -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                Available Reports by Department
+            </div>
+            <div class="card-body">
+                {% if report_data %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th class="text-center">Salaried</th>
+                                <th class="text-center">Wages</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in report_data %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'budget:department_detail' item.department.id %}">
+                                        <strong>{{ item.department.name }}</strong>
+                                    </a>
+                                </td>
+                                <td class="text-center">
+                                    {% if item.has_salaried %}
+                                    <span class="badge bg-success">{{ item.salaried_count }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">0</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if item.has_wages %}
+                                    <span class="badge bg-success">{{ item.wages_count }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">0</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'budget:generate_report' item.department.id %}"
+                                        class="btn btn-sm btn-primary">
+                                        Download Budget Report
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    No departments with employees found. <a href="{% url 'budget:upload' %}">Upload data now</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
