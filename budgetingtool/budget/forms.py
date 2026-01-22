@@ -1,9 +1,17 @@
 from django import forms
-from .models import Employee, Department
+from .models import Employee, Department, Site
 
 
 class ExcelUploadForm(forms.Form):
     """Form for uploading Excel file"""
+    site_name = forms.CharField(
+        label='Site Name',
+        max_length=100,
+        required=True,
+        help_text='Name of the site/location for this upload',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter site name (e.g., Head Office, Branch 1)'})
+    )
+    
     excel_file = forms.FileField(
         label='Upload Excel File',
         required=True,

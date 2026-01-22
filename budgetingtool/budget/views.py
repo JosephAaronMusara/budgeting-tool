@@ -3,21 +3,39 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.contrib import messages
 from django.db.models import Q, Sum
-from .models import Employee, Department
+from .models import Employee, Department, Site
 from .forms import ExcelUploadForm
-from .utils import process_excel_file, generate_report_excel, get_summary_data
+from .utils import process_excel_file, generate_report_excel, get_summary_data, generate_combined_report_excel
 import json
 from datetime import datetime
 
 
 def dashboard(request):
     """Dashboard view showing summary statistics"""
-    summary = get_summary_data()
-    departments = Department.objects.all()
+    # Get all sites for selector
+    all_sites = Site.objects.all()
+    
+    # Get selected site from GET parameter
+    site_id = request.GET.get('site_id')
+    selected_site = None
+    
+    if site_id:
+        try:
+            selected_site = Site.objects.get(id=int(site_id))
+            summary = get_summary_data(site=selected_site)
+            departments = selected_site.departments.all()
+        except (ValueError, Site.DoesNotExist):
+            summary = get_summary_data()
+            departments = Department.objects.all()
+    else:
+        summary = get_summary_data()
+        departments = Department.objects.all()
     
     context = {
         'summary': summary,
         'departments': departments,
+        'all_sites': all_sites,
+        'selected_site': selected_site,
     }
     return render(request, 'budget/dashboard.html', context)
 
@@ -28,7 +46,12 @@ def upload_excel(request):
         form = ExcelUploadForm(request.POST, request.FILES)
         if form.is_valid():
             excel_file = request.FILES['excel_file']
-            result = process_excel_file(excel_file)
+            site_name = form.cleaned_data['site_name']
+            
+            # Get or create site
+            site, created = Site.objects.get_or_create(name=site_name)
+            
+            result = process_excel_file(excel_file, site=site)
             
             if result['success']:
                 messages.success(request, result['message'])
@@ -44,7 +67,21 @@ def upload_excel(request):
 
 def employee_list(request):
     """List all employees with filtering"""
-    employees = Employee.objects.select_related('department', 'availability').order_by('department', 'band')
+    # Get all sites for selector
+    all_sites = Site.objects.all()
+    
+    # Get selected site from GET parameter
+    site_id = request.GET.get('site_id')
+    selected_site = None
+    
+    if site_id:
+        try:
+            selected_site = Site.objects.get(id=int(site_id))
+            employees = Employee.objects.filter(site=selected_site).select_related('department', 'availability').order_by('department', 'band')
+        except (ValueError, Site.DoesNotExist):
+            employees = Employee.objects.select_related('department', 'availability').order_by('department', 'band')
+    else:
+        employees = Employee.objects.select_related('department', 'availability').order_by('department', 'band')
     
     # Filtering
     department_id = request.GET.get('department')
@@ -72,7 +109,11 @@ def employee_list(request):
             Q(band__icontains=search)
         )
     
-    departments = Department.objects.all()
+    # Filter departments by selected site for dropdown
+    if selected_site:
+        departments = selected_site.departments.all()
+    else:
+        departments = Department.objects.all()
     
     context = {
         'employees': employees,
@@ -83,6 +124,8 @@ def employee_list(request):
         'selected_grade': grade,
         'selected_type': employee_type,
         'search': search,
+        'all_sites': all_sites,
+        'selected_site': selected_site,
     }
     return render(request, 'budget/employee_list.html', context)
 
@@ -91,6 +134,7 @@ def employee_detail(request, personnel_number):
     """Display detailed information about an employee"""
     employee = get_object_or_404(Employee, personnel_number=personnel_number)
     availability = employee.availability
+    all_sites = Site.objects.all()
     
     # Calculate total compensation
     total_compensation = (
@@ -107,6 +151,8 @@ def employee_detail(request, personnel_number):
         'total_compensation': total_compensation,
         'months_present': months_present,
         'availability_dict': availability.get_availability_dict(),
+        'all_sites': all_sites,
+        'selected_site': employee.site,
     }
     return render(request, 'budget/employee_detail.html', context)
 
@@ -114,6 +160,7 @@ def employee_detail(request, personnel_number):
 def department_detail(request, department_id):
     """Display department details with employees"""
     department = get_object_or_404(Department, id=department_id)
+    all_sites = Site.objects.all()
     
     salaried = department.employees.filter(employee_type='SALARIED').select_related('availability')
     wages = department.employees.filter(employee_type='WAGES').select_related('availability')
@@ -129,6 +176,8 @@ def department_detail(request, department_id):
         'salaried_total': salaried_total,
         'wages_total': wages_total,
         'total': salaried_total + wages_total,
+        'all_sites': all_sites,
+        'selected_site': department.site,
     }
     return render(request, 'budget/department_detail.html', context)
 
@@ -136,6 +185,7 @@ def department_detail(request, department_id):
 def generate_report(request, department_id):
     """Generate and download Excel report for entire department (all employee types)"""
     department = get_object_or_404(Department, id=department_id)
+    all_sites = Site.objects.all()
     
     # Check if department has any employees
     employees_count = department.employees.count()
@@ -162,7 +212,10 @@ def generate_report(request, department_id):
         
         # Set filename
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"{department.name}_Budget_{timestamp}.xlsx"
+        if department.site:
+            filename = f"{department.site.name}_{department.name}_Budget_{timestamp}.xlsx"
+        else:
+            filename = f"{department.name}_Budget_{timestamp}.xlsx"
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         
         return response
@@ -173,51 +226,49 @@ def generate_report(request, department_id):
 
 
 def bulk_download_reports(request):
-    """Download reports for all departments"""
+    """Download all departments' budgets in one combined Excel file"""
+    # Get all sites for selector
+    all_sites = Site.objects.all()
+    
+    # Get selected site from GET parameter
+    site_id = request.GET.get('site_id')
+    selected_site = None
+    
+    if site_id:
+        try:
+            selected_site = Site.objects.get(id=int(site_id))
+        except (ValueError, Site.DoesNotExist):
+            selected_site = None
+    
     try:
-        from openpyxl import Workbook
+        # Generate combined report with optional site parameter
+        workbook = generate_combined_report_excel(site=selected_site)
         
-        departments = Department.objects.all()
-        
-        if not departments.exists():
-            messages.error(request, 'No departments found')
-            return redirect('budget:dashboard')
-        
-        # For now, create a summary workbook
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "Summary"
-        
-        headers = ['Department', 'Salaried Count', 'Wages Count', 'Total Employees']
-        for col, header in enumerate(headers, 1):
-            ws.cell(row=1, column=col).value = header
-        
-        for row_idx, dept in enumerate(departments, 2):
-            salaried_count = dept.employees.filter(employee_type='SALARIED').count()
-            wages_count = dept.employees.filter(employee_type='WAGES').count()
-            
-            ws.cell(row=row_idx, column=1).value = dept.name
-            ws.cell(row=row_idx, column=2).value = salaried_count
-            ws.cell(row=row_idx, column=3).value = wages_count
-            ws.cell(row=row_idx, column=4).value = salaried_count + wages_count
-        
-        # Save and return
+        # Convert workbook to bytes
         import io
         output = io.BytesIO()
-        wb.save(output)
+        workbook.save(output)
         output.seek(0)
+        excel_content = output.getvalue()
         
+        # Create response
         response = HttpResponse(
-            output.getvalue(),
+            excel_content,
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
+        
+        # Set filename
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        response['Content-Disposition'] = f'attachment; filename="budget_summary_{timestamp}.xlsx"'
+        if selected_site:
+            filename = f"{selected_site.name}_Budget_{timestamp}.xlsx"
+        else:
+            filename = f"All_Departments_Budget_{timestamp}.xlsx"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
         
         return response
         
     except Exception as e:
-        messages.error(request, f'Error generating bulk reports: {str(e)}')
+        messages.error(request, f'Error generating combined reports: {str(e)}')
         return redirect('budget:dashboard')
 
 
@@ -231,6 +282,7 @@ def api_department_stats(request, department_id):
     
     data = {
         'department': department.name,
+        'site': department.site.name if department.site else None,
         'salaried': {
             'count': salaried.count(),
             'total_basic': float(salaried.aggregate(Sum('basic'))['basic__sum'] or 0),
@@ -246,7 +298,21 @@ def api_department_stats(request, department_id):
 
 def reports_overview(request):
     """Show overview of all available reports"""
-    departments = Department.objects.all().prefetch_related('employees')
+    # Get all sites for selector
+    all_sites = Site.objects.all()
+    
+    # Get selected site from GET parameter
+    site_id = request.GET.get('site_id')
+    selected_site = None
+    
+    if site_id:
+        try:
+            selected_site = Site.objects.get(id=int(site_id))
+            departments = selected_site.departments.all().prefetch_related('employees')
+        except (ValueError, Site.DoesNotExist):
+            departments = Department.objects.all().prefetch_related('employees')
+    else:
+        departments = Department.objects.all().prefetch_related('employees')
     
     report_data = []
     for dept in departments:
@@ -263,5 +329,7 @@ def reports_overview(request):
     
     context = {
         'report_data': report_data,
+        'all_sites': all_sites,
+        'selected_site': selected_site,
     }
     return render(request, 'budget/reports_overview.html', context)

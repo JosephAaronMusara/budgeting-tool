@@ -16,6 +16,18 @@
                     {% csrf_token %}
 
                     <div class="mb-4">
+                        <label for="id_site_name" class="form-label">Site Name</label>
+                        {{ form.site_name }}
+                        {% if form.site_name.errors %}
+                        <div class="alert alert-danger mt-2">
+                            {{ form.site_name.errors }}
+                        </div>
+                        {% endif %}
+                        <small class="form-text text-muted">Specify the site/location name for this upload (e.g., "Head
+                            Office", "Branch 1", etc.). Historical data will be preserved for each site.</small>
+                    </div>
+
+                    <div class="mb-4">
                         <h5>Required Columns in Excel:</h5>
                         <ul class="list-group">
                             <li class="list-group-item"><strong>Personnel Number</strong> - Unique employee ID</li>
@@ -52,7 +64,9 @@
         <div class="alert alert-info mt-4">
             <h5>Important Information</h5>
             <ul>
-                <li>Uploading a new file will replace all existing employee data</li>
+                <li>Specify a site name to organize your data by location</li>
+                <li>Historical data is preserved - uploading to the same site will add new employees or skip existing
+                    ones</li>
                 <li>Make sure your Excel file has all required columns</li>
                 <li>Grade should be A, B, C, D, E, or F</li>
                 <li>Months should contain 1 (present) or 0 (absent)</li>

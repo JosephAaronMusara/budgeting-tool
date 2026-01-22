@@ -4,8 +4,15 @@
 
 {% block content %}
 <div class="row">
-    <div class="col-md-12">
+    <div class="col-md-8">
         <h1 class="mb-4">Employee Directory</h1>
+    </div>
+    <div class="col-md-4">
+        {% if selected_site %}
+        <div class="alert alert-info mb-4">
+            <strong>Viewing:</strong> {{ selected_site.name }}
+        </div>
+        {% endif %}
     </div>
 </div>
 
@@ -21,7 +28,7 @@
                         <select name="department" id="department" class="form-select">
                             <option value="">All Departments</option>
                             {% for dept in departments %}
-                                <option value="{{ dept.id }}" {% if dept.id == selected_department %}selected{% endif %}>
+                            <option value="{{ dept.id }}" {% if dept.id==selected_department %}selected{% endif %}>
                                 {{ dept.name }}
                             </option>
                             {% endfor %}
@@ -32,7 +39,7 @@
                         <select name="grade" id="grade" class="form-select">
                             <option value="">All Grades</option>
                             {% for value, label in grades %}
-                            <option value="{{ value }}" {% if selected_grade == value %}selected{% endif %}>
+                            <option value="{{ value }}" {% if selected_grade==value %}selected{% endif %}>
                                 {{ label }}
                             </option>
                             {% endfor %}
@@ -43,7 +50,7 @@
                         <select name="type" id="type" class="form-select">
                             <option value="">All Types</option>
                             {% for value, label in types %}
-                            <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>
+                            <option value="{{ value }}" {% if selected_type==value %}selected{% endif %}>
                                 {{ label }}
                             </option>
                             {% endfor %}

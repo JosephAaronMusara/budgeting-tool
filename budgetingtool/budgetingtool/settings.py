@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-wkpd9vn2+e(vuz#5&&jw+!s7y0%)5($lv!5y$at4tb_5atj#&l
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*', 'testserver']
 
 
 # Application definition
@@ -62,6 +62,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'budget.context_processors.site_context',
             ],
         },
     },

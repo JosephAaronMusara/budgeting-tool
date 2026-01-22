@@ -4,8 +4,15 @@
 
 {% block content %}
 <div class="row">
-    <div class="col-md-12">
+    <div class="col-md-8">
         <h1 class="mb-4">Dashboard</h1>
+    </div>
+    <div class="col-md-4">
+        {% if selected_site %}
+        <div class="alert alert-info mb-4">
+            <strong>Viewing:</strong> {{ selected_site.name }}
+        </div>
+        {% endif %}
     </div>
 </div>
 
